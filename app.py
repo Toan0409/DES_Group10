@@ -5,12 +5,11 @@ import sys
 import random, string
 import math
 
-# import des core functions
+# nhập các hàm cốt lõi của DES
 from des.des_core import (
     encrypt_DES, decrypt_DES,
     generate_des_key, key_to_hex, key_to_bin,
-    evaluate_key_strength, normalize_key_for_use,
-    generate_random_printable_key
+    normalize_key_for_use
 )
 
 class DESApp(QWidget):
@@ -22,7 +21,7 @@ class DESApp(QWidget):
         self.applyStyles()
 
     # ==========================
-    # UI
+    # Giao diện người dùng
     # ==========================
     def initUI(self):
         main_layout = QVBoxLayout()
@@ -43,7 +42,7 @@ class DESApp(QWidget):
 
         box = QVBoxLayout()
 
-        # mode
+        # chế độ
         label_mode = QLabel("Chọn chức năng:")
         label_mode.setStyleSheet("font-weight: bold;")
         box.addWidget(label_mode)
@@ -52,8 +51,8 @@ class DESApp(QWidget):
         self.mode.addItems(["Mã hóa", "Giải mã"])
         box.addWidget(self.mode)
 
-        # KEY row (input + gen buttons)
-        label_key = QLabel("Key (8 ký tự hoặc 16-hex):")
+        # hàng Khóa (nhập + nút tạo)
+        label_key = QLabel("Khóa (8 ký tự hoặc 16-thập lục phân):")
         label_key.setStyleSheet("font-weight: bold; margin-top: 10px;")
         box.addWidget(label_key)
 
@@ -62,34 +61,23 @@ class DESApp(QWidget):
         self.key_input.setMaxLength(32)
         key_layout.addWidget(self.key_input)
 
-        self.btn_gen_des = QPushButton("🔑 Sinh DES (parity)")
-        self.btn_gen_des.clicked.connect(self.on_gen_des_key)
-        key_layout.addWidget(self.btn_gen_des)
-
-        self.btn_gen_raw = QPushButton("🔑 Sinh raw 64-bit")
-        self.btn_gen_raw.clicked.connect(self.on_gen_raw_key)
-        key_layout.addWidget(self.btn_gen_raw)
-
-        self.btn_gen_print = QPushButton("🔑 Sinh printable")
-        self.btn_gen_print.clicked.connect(self.on_gen_printable)
-        key_layout.addWidget(self.btn_gen_print)
+        # chỉ giữ một nút sinh khóa tự động
+        self.btn_gen = QPushButton("🔑 Sinh khóa tự động")
+        self.btn_gen.clicked.connect(self.on_gen_des_key)
+        key_layout.addWidget(self.btn_gen)
 
         box.addLayout(key_layout)
 
-        # show hex / bin
-        self.lbl_key_hex = QLabel("Hex: -")
-        self.lbl_key_bin = QLabel("Bin: -")
+        # hiển thị thập lục phân / nhị phân
+        self.lbl_key_hex = QLabel("Thập lục phân: -")
+        self.lbl_key_bin = QLabel("Nhị phân: -")
         box.addWidget(self.lbl_key_hex)
         box.addWidget(self.lbl_key_bin)
 
-        # key check output
-        self.key_check_output = QTextEdit()
-        self.key_check_output.setReadOnly(True)
-        self.key_check_output.setMaximumHeight(120)
-        box.addWidget(self.key_check_output)
+        # (vùng kiểm tra khóa đã bị loại bỏ)
 
-        # input text area
-        label_input = QLabel("Dữ liệu nhập (plaintext hoặc ciphertext hex khi chọn Giải mã):")
+        # vùng nhập văn bản
+        label_input = QLabel("Dữ liệu nhập (bản rõ hoặc bản mã thập lục phân khi chọn Giải mã):")
         label_input.setStyleSheet("font-weight: bold; margin-top: 6px;")
         box.addWidget(label_input)
 
@@ -97,20 +85,20 @@ class DESApp(QWidget):
         self.text_input.setMinimumHeight(140)
         box.addWidget(self.text_input)
 
-        # buttons - process and roundtrip test
+        # nút - xử lý và kiểm tra vòng lặp
         btn_layout = QHBoxLayout()
         self.btn_process = QPushButton("🚀 Xử lý")
         self.btn_process.clicked.connect(self.process_action)
         self.btn_process.setObjectName("btnPrimary")
         btn_layout.addWidget(self.btn_process)
 
-        self.btn_test_roundtrip = QPushButton("🔁 Kiểm tra Encrypt→Decrypt")
+        self.btn_test_roundtrip = QPushButton("🔁 Kiểm tra Mã hóa→Giải mã")
         self.btn_test_roundtrip.clicked.connect(self.on_test_roundtrip)
         btn_layout.addWidget(self.btn_test_roundtrip)
 
         box.addLayout(btn_layout)
 
-        # file buttons
+        # nút tệp
         file_layout = QHBoxLayout()
         self.btn_open = QPushButton("📂 Đọc file")
         self.btn_open.clicked.connect(self.read_file)
@@ -122,7 +110,7 @@ class DESApp(QWidget):
 
         box.addLayout(file_layout)
 
-        # output/result
+        # đầu ra/kết quả
         label_result = QLabel("Kết quả:")
         label_result.setStyleSheet("font-weight: bold; margin-top: 10px;")
         box.addWidget(label_result)
@@ -135,11 +123,11 @@ class DESApp(QWidget):
         main_layout.addLayout(box)
         self.setLayout(main_layout)
 
-        # connect key input changes to update display & checks
+        # kết nối thay đổi nhập khóa để cập nhật hiển thị & kiểm tra
         self.key_input.textChanged.connect(self.on_key_changed)
 
     # ==========================
-    # Key generation handlers
+    # Bộ xử lý tạo khóa
     # ==========================
     def on_gen_des_key(self):
         kb = generate_des_key(parity=True)
@@ -147,23 +135,14 @@ class DESApp(QWidget):
         hexk = key_to_hex(kb)
         self.key_input.setText(hexk)
 
-    def on_gen_raw_key(self):
-        kb = generate_des_key(parity=False)
-        self.key_input.setText(key_to_hex(kb))
-
-    def on_gen_printable(self):
-        key = generate_random_printable_key()
-        # set printable 8-chars directly
-        self.key_input.setText(key)
 
     def on_key_changed(self):
         txt = self.key_input.text().strip()
         if not txt:
-            self.lbl_key_hex.setText("Hex: -")
-            self.lbl_key_bin.setText("Bin: -")
-            self.key_check_output.clear()
+            self.lbl_key_hex.setText("Thập lục phân: -")
+            self.lbl_key_bin.setText("Nhị phân: -")
             return
-        # Try to normalize -> get key_bytes
+        # Thử chuẩn hóa -> lấy key_bytes
         try:
             key_str, key_bytes = normalize_key_for_use(txt)
         except Exception:
@@ -171,28 +150,21 @@ class DESApp(QWidget):
             key_str = None
 
         if key_bytes:
-            self.lbl_key_hex.setText("Hex: " + key_to_hex(key_bytes))
-            self.lbl_key_bin.setText("Bin: " + key_to_bin(key_bytes))
-            reports = evaluate_key_strength(key_bytes)
-            html = "<b>Key checks:</b><br>"
-            for name, ok, msg in reports:
-                color = "green" if ok else "red"
-                html += f"<div style='color:{color};'>● <b>{name}</b>: {msg}</div>"
-            self.key_check_output.setHtml(html)
+            self.lbl_key_hex.setText("Thập lục phân: " + key_to_hex(key_bytes))
+            self.lbl_key_bin.setText("Nhị phân: " + key_to_bin(key_bytes))
         else:
-            self.lbl_key_hex.setText("Hex: -")
-            self.lbl_key_bin.setText("Bin: -")
-            self.key_check_output.setPlainText("Không thể parse key.")
+            self.lbl_key_hex.setText("Thập lục phân: -")
+            self.lbl_key_bin.setText("Nhị phân: -")
 
     # ==========================
-    # Processing (encrypt / decrypt)
+    # Xử lý (mã hóa / giải mã)
     # ==========================
     def process_action(self):
         text = self.text_input.toPlainText()
         key_input = self.key_input.text().strip()
 
         if not key_input:
-            QMessageBox.warning(self, "Lỗi", "Chưa có key!")
+            QMessageBox.warning(self, "Lỗi", "Chưa có khóa!")
             return
 
         mode = self.mode.currentText()
@@ -202,7 +174,7 @@ class DESApp(QWidget):
                 cipher_hex = encrypt_DES(text, key_input)
                 self.result_output.setPlainText(cipher_hex)
             else:
-                # decrypt: text field expected to contain hex string
+                # giải mã: vùng văn bản dự kiến chứa chuỗi thập lục phân
                 cipher_hex = text.strip()
                 try:
                     plain = decrypt_DES(cipher_hex, key_input)
@@ -215,27 +187,27 @@ class DESApp(QWidget):
             QMessageBox.warning(self, "Lỗi", f"Xử lý thất bại!\n{str(e)}")
 
     # ==========================
-    # Roundtrip test (encrypt->decrypt + highlight diffs)
+    # Kiểm tra vòng lặp (mã hóa->giải mã + làm nổi bật sự khác biệt)
     # ==========================
     def on_test_roundtrip(self):
         text = self.text_input.toPlainText()
         key_input = self.key_input.text().strip()
         if not key_input:
-            QMessageBox.warning(self, "Lỗi", "Chưa có key để kiểm tra.")
+            QMessageBox.warning(self, "Lỗi", "Chưa có khóa để kiểm tra.")
             return
         try:
             cipher_hex = encrypt_DES(text, key_input)
             decoded = decrypt_DES(cipher_hex, key_input)
         except Exception as e:
-            QMessageBox.warning(self, "Lỗi", f"Encrypt/Decrypt thất bại: {e}")
+            QMessageBox.warning(self, "Lỗi", f"Mã hóa/Giải mã thất bại: {e}")
             return
 
         # show cipher and decoded
         self.result_output.setHtml(
-            f"<b>Cipher (hex):</b><br><pre>{cipher_hex}</pre><br><b>Decoded (highlight differences):</b><br>"
+            f"<b>Bản mã (hex):</b><br><pre>{cipher_hex}</pre><br><b>Bản rõ (tô khác biệt):</b><br>"
             + self._html_highlight_diff(text, decoded)
         )
-        QMessageBox.information(self, "Roundtrip", "Encrypt -> Decrypt hoàn tất. Kiểm tra kết quả trong ô Kết quả.")
+        QMessageBox.information(self, "Hoàn tất", "Mã hóa -> Giải mã hoàn tất. Kiểm tra kết quả trong ô Kết quả.")
 
     def _html_highlight_diff(self, orig, decoded):
         maxlen = max(len(orig), len(decoded))

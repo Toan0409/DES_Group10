@@ -233,97 +233,6 @@ def key_to_hex(key_bytes):
 def key_to_bin(key_bytes):
     return ' '.join(f"{b:08b}" for b in key_bytes)
 
-def check_parity(key_bytes):
-    flags = []
-    for b in key_bytes:
-        cnt = bin(b).count("1")
-        flags.append(cnt % 2 == 1)
-    return flags, all(flags)
-
-def shannon_entropy(bytes_seq):
-    if not bytes_seq:
-        return 0.0
-    freq = Counter(bytes_seq)
-    l = len(bytes_seq)
-    ent = -sum((c/l) * math.log2(c/l) for c in freq.values())
-    return ent
-
-def check_repeating_pattern(key_bytes):
-    if len(set(key_bytes)) == 1:
-        return "All bytes identical"
-    b = bytes(key_bytes)
-    for p in (1,2,4):
-        if len(b) % p == 0:
-            chunk = b[:p]
-            if chunk * (len(b)//p) == b:
-                return f"Repeating {p}-byte pattern: {chunk.hex()}"
-    return None
-
-# Known weak & semi-weak keys (hex) - common list
-WEAK_KEYS = {
-    "weak": [
-        "0101010101010101",
-        "FEFEFEFEFEFEFEFE",
-        "E0E0E0E0F1F1F1F1",
-        "1F1F1F1F0E0E0E0E"
-    ],
-    "semi_weak_pairs": [
-        ("011F011F010E010E","1F011F010E010E01"),
-        ("01E001E001F101F1","E001E001F101F101"),
-        ("01FE01FE01FE01FE","FE01FE01FE01FE01"),
-        ("1FE01FE00EF10EF1","E01FE01FF10EF10E"),
-        ("1FFE1FFE0EFE0EFE","FE1FFE1FFE0EFE0E"),
-        ("E0FEE0FEF1FEF1FE","FEE0FEE0FEF1FEF1")
-    ]
-}
-
-def evaluate_key_strength(key_bytes):
-    reports = []
-    hexk = key_to_hex(key_bytes).lower()
-
-    # parity
-    flags, overall = check_parity(key_bytes)
-    reports.append(
-        ("parity", overall,
-         "Parity hợp lệ (odd parity trên mỗi byte)" if overall else
-         "Parity không đúng trên một số byte")
-    )
-
-    # repeating pattern
-    rep = check_repeating_pattern(key_bytes)
-    reports.append(
-        ("pattern", rep is None,
-         rep if rep else "Không phát hiện mẫu lặp đơn giản")
-    )
-
-    # entropy
-    ent = shannon_entropy(list(key_bytes))
-    reports.append(
-        ("entropy", ent >= 3.5,
-         f"{ent:.2f} bits/byte" if ent >= 3.5 else
-         f"Entropy THẤP ({ent:.2f} bits/byte)")
-    )
-
-    # weak / semi-weak
-    weak_list = [k.lower() for k in WEAK_KEYS["weak"]]
-    if hexk in weak_list:
-        reports.append(("weak", False, "Đây là KEY YẾU đã được biết"))
-    else:
-        found_semi = None
-        for a, b in WEAK_KEYS["semi_weak_pairs"]:
-            if hexk == a.lower() or hexk == b.lower():
-                found_semi = (a, b)
-                break
-
-        if found_semi:
-            reports.append(
-                ("semi-weak", False,
-                 f"Key thuộc cặp SEMI-WEAK: {found_semi}")
-            )
-        else:
-            reports.append(("weak", True, "Không nằm trong danh sách weak/semi-weak đã biết"))
-
-    return reports
 
 
 def normalize_key_for_use(key_input):
@@ -403,10 +312,5 @@ def decrypt_DES(hex_data, key_input):
 # -----------------------
 # Convenience wrappers for GUI / demo
 # -----------------------
-def generate_random_printable_key():
     allowed = string.ascii_letters + string.digits + string.punctuation
-    return ''.join(random.choice(allowed) for _ in range(8))
 
-def generate_keys_auto():
-    key = generate_random_printable_key()
-    return key, generate_keys(key)
